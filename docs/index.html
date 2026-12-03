@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Room Voltage</title>
+  <meta name="description" content="Live mains voltage from a Tapo smart plug.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13 2 4 14h7l-1 8 9-12h-7z' fill='%23257de0'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script src="config.js"></script>
+</head>
+<body>
+  <main class="wrap">
+    <header class="top">
+      <div>
+        <h1 id="title">Room voltage</h1>
+        <p class="sub"><span id="device">Tapo smart plug</span> · <span id="updated">loading…</span></p>
+      </div>
+      <span id="live" class="live" hidden><span class="pulse"></span>Live</span>
+    </header>
+
+    <div class="filters" role="group" aria-label="Time range">
+      <button type="button" data-range="24h">24 hours</button>
+      <button type="button" data-range="7d">7 days</button>
+      <button type="button" data-range="30d">30 days</button>
+    </div>
+
+    <section class="tiles">
+      <div class="tile hero">
+        <span class="label">Voltage now</span>
+        <span class="value"><span id="now-v">–</span><small>V</small></span>
+        <span id="status" class="status" hidden></span>
+      </div>
+      <div class="tile"><span class="label">Minimum</span><span class="value" id="min-v">–</span><span class="hint" id="min-t"></span></div>
+      <div class="tile"><span class="label">Average</span><span class="value" id="avg-v">–</span><span class="hint" id="avg-n"></span></div>
+      <div class="tile"><span class="label">Maximum</span><span class="value" id="max-v">–</span><span class="hint" id="max-t"></span></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Voltage</h2>
+        <span class="card-note" id="nominal-note"></span>
+      </div>
+      <div class="chart" id="chart-voltage" aria-label="Voltage over time"></div>
+    </section>
+
+    <section class="card" id="card-power" hidden>
+      <div class="card-head">
+        <h2>Power draw</h2>
+        <span class="card-note">Watts consumed through the plug</span>
+      </div>
+      <div class="chart short" id="chart-power" aria-label="Power over time"></div>
+    </section>
+
+    <details class="card table-card">
+      <summary>Data table</summary>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Time</th><th>Voltage (V)</th><th>Current (A)</th><th>Power (W)</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p class="hint" id="table-note"></p>
+    </details>
+
+    <p class="error" id="error" hidden></p>
+
+    <footer>
+      Readings are sampled every few minutes by a small collector on the campus network and published here.
+    </footer>
+  </main>
+
+  <div class="tooltip" id="tooltip" role="status" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>

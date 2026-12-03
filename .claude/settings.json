@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(~/.config/tapo-voltage/**)",
+      "Edit(~/.config/tapo-voltage/**)",
+      "Write(~/.config/tapo-voltage/**)",
+      "Read(**/credentials.env)",
+      "Read(**/.env)",
+      "Bash(*tapo-voltage/credentials*)",
+      "Bash(*credentials.env *)",
+      "Bash(*credentials.env)"
+    ]
+  }
+}

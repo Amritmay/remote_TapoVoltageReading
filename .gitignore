@@ -1,0 +1,19 @@
+# Python
+collector/.venv/
+__pycache__/
+*.pyc
+
+# Local data — published via the `data` branch, never committed to main
+collector/history.csv
+collector/.publish/
+docs/data/readings.json
+docs/data/*.tmp
+
+# Secrets — real credentials live in ~/.config/tapo-voltage/, but just in case
+*.env
+!*.env.example
+.env*
+!.env.example
+
+.DS_Store
+.claude/settings.local.json
