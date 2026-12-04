@@ -5,6 +5,7 @@ __pycache__/
 
 # Local data — published via the `data` branch, never committed to main
 collector/history.csv
+collector/collector.log
 collector/.publish/
 docs/data/readings.json
 docs/data/*.tmp
