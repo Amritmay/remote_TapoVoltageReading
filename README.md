@@ -50,6 +50,14 @@ The collector can email you when voltage leaves the normal band. Add the `SMTP_*
 `ALERT_TO` lines from `collector/credentials.env.example` to your credentials file, then
 restart the collector (settings are read once at startup).
 
+`ALERT_TO` takes one address or several, separated by commas (semicolons also work):
+
+```
+ALERT_TO=you@iitk.ac.in, labmate@iitk.ac.in
+```
+
+Everyone listed is in the To header, so they can see each other.
+
 Check it works without waiting for a real excursion:
 
 ```bash

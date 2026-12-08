@@ -31,19 +31,31 @@ from email.message import EmailMessage
 DEFAULT_LOW = 216.0
 DEFAULT_HIGH = 253.0
 DEFAULT_CONSECUTIVE = 2
-REQUIRED_KEYS = ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "ALERT_TO")
+REQUIRED_KEYS = ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD")
+
+
+def normalise_recipients(raw: str) -> str:
+    """Accept several addresses separated by commas and/or semicolons.
+
+    smtplib derives recipients from the To header, and it understands commas but
+    NOT semicolons: "a@x, b@y" sends to both, while "a@x; b@y" silently sends to
+    a@x only. Mail clients train people to type semicolons, so normalise them
+    rather than quietly dropping everyone after the first.
+    """
+    parts = (part.strip() for part in raw.replace(";", ",").split(","))
+    return ", ".join(part for part in parts if part)
 
 
 class VoltageAlerter:
     """Decides when to alert (pure logic) and sends the mail (I/O)."""
 
     def __init__(self, settings: dict):
-        self.enabled = all(settings.get(key) for key in REQUIRED_KEYS)
+        self.to = normalise_recipients(settings.get("ALERT_TO", ""))
+        self.enabled = all(settings.get(key) for key in REQUIRED_KEYS) and bool(self.to)
         self.host = settings.get("SMTP_HOST", "")
         self.port = int(settings.get("SMTP_PORT") or 587)
         self.user = settings.get("SMTP_USER", "")
         self._password = settings.get("SMTP_PASSWORD", "")
-        self.to = settings.get("ALERT_TO", "")
         self.low = float(settings.get("ALERT_LOW_VOLTAGE") or DEFAULT_LOW)
         self.high = float(settings.get("ALERT_HIGH_VOLTAGE") or DEFAULT_HIGH)
         self.consecutive = max(1, int(settings.get("ALERT_CONSECUTIVE") or DEFAULT_CONSECUTIVE))
