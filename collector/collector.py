@@ -82,6 +82,7 @@ async def sample_forever(args: argparse.Namespace) -> None:
     settings = load_settings()
     out = Path(args.out)
     device = None
+    failures = 0
 
     while True:
         started = time.time()
@@ -100,6 +101,7 @@ async def sample_forever(args: argparse.Namespace) -> None:
             save_dataset(out, data)
             append_history(row)
             log(f"V={values['voltage']}  A={values['current']}  W={values['power']}  ({len(data['rows'])} rows)")
+            failures = 0
             if args.publish:
                 await publish_in_background(out)
         except Exception as exc:  # noqa: BLE001 - keep running through network blips
@@ -110,11 +112,20 @@ async def sample_forever(args: argparse.Namespace) -> None:
                 except Exception:  # noqa: BLE001
                     pass
             device = None  # reconnect on the next cycle
+            failures += 1
 
         if args.once:
             break
-        # Sleep until the next interval boundary (e.g. :00, :05, :10 …)
-        await asyncio.sleep(args.interval - (time.time() % args.interval))
+        if failures:
+            # A failed read usually means the network is not up yet (e.g. just after
+            # boot). Retry sooner than a full interval, doubling each time so a long
+            # outage does not spam the log, and never slower than --interval.
+            delay = min(args.retry_seconds * 2 ** (failures - 1), args.interval)
+            log(f"Retrying in {delay}s")
+            await asyncio.sleep(delay)
+        else:
+            # Sleep until the next interval boundary (e.g. :00, :05, :10)
+            await asyncio.sleep(args.interval - (time.time() % args.interval))
 
     if device is not None:
         await device.disconnect()
@@ -124,6 +135,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--interval", type=int, default=300, help="seconds between samples (default 300)")
     parser.add_argument("--retention-days", type=float, default=30, help="days kept in the published file")
+    parser.add_argument("--retry-seconds", type=int, default=30,
+                        help="delay before retrying a failed read; doubles each failure, capped at --interval (default 30)")
     parser.add_argument("--out", default=str(DEFAULT_OUT), help="JSON output path")
     parser.add_argument("--once", action="store_true", help="take a single sample and exit")
     parser.add_argument("--publish", action="store_true", help="push readings to the GitHub `data` branch after each sample")
