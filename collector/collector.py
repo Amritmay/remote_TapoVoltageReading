@@ -23,6 +23,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+from alerts import VoltageAlerter
 from plug import connect, load_settings, read_values
 from publish import PublishError, publish
 
@@ -78,8 +79,20 @@ async def publish_in_background(out: Path) -> None:
         log(f"Publish failed (will retry next cycle): {exc}")
 
 
+async def send_alert_in_background(alerter: VoltageAlerter, subject: str, body: str) -> None:
+    """Send an alert without blocking sampling; failures are logged, never fatal."""
+    loop = asyncio.get_event_loop()
+    try:
+        await loop.run_in_executor(None, alerter.send, subject, body)
+        log(f"Alert email sent: {subject}")
+    except Exception as exc:  # noqa: BLE001 - a bad mail server must not stop collection
+        log(f"Alert email failed: {type(exc).__name__}: {exc}")
+
+
 async def sample_forever(args: argparse.Namespace) -> None:
     settings = load_settings()
+    alerter = VoltageAlerter(settings)
+    log(alerter.describe())
     out = Path(args.out)
     device = None
     failures = 0
@@ -102,6 +115,9 @@ async def sample_forever(args: argparse.Namespace) -> None:
             append_history(row)
             log(f"V={values['voltage']}  A={values['current']}  W={values['power']}  ({len(data['rows'])} rows)")
             failures = 0
+            alert = alerter.check(values["voltage"])
+            if alert:
+                await send_alert_in_background(alerter, *alert)
             if args.publish:
                 await publish_in_background(out)
         except Exception as exc:  # noqa: BLE001 - keep running through network blips
@@ -141,7 +157,23 @@ def main() -> None:
     parser.add_argument("--once", action="store_true", help="take a single sample and exit")
     parser.add_argument("--publish", action="store_true", help="push readings to the GitHub `data` branch after each sample")
     parser.add_argument("--publish-now", action="store_true", help="push the current readings file once and exit (no plug access)")
+    parser.add_argument("--test-alert", action="store_true", help="send a test alert email and exit (no plug access)")
     args = parser.parse_args()
+    if args.test_alert:
+        alerter = VoltageAlerter(load_settings())
+        log(alerter.describe())
+        if not alerter.enabled:
+            raise SystemExit("Add the SMTP_* and ALERT_TO lines to your credentials file first.")
+        try:
+            alerter.send(
+                "Voltage alert test",
+                "This is a test from `collector.py --test-alert`. "
+                "If this reached you, voltage alerts are working.",
+            )
+        except Exception as exc:  # noqa: BLE001 - report the reason, not the password
+            raise SystemExit(f"Test alert failed: {type(exc).__name__}: {exc}")
+        log(f"Test alert sent to {alerter.to}")
+        return
     if args.publish_now:
         asyncio.run(publish_in_background(Path(args.out)))
         return

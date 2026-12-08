@@ -124,6 +124,7 @@ Track these as tasks; confirm each with the owner as you go.
 | `docs/index.html`, `style.css`, `app.js` | The site. Hand-made SVG charts, no dependencies or build step |
 | `docs/config.js` | Title, data URL (`auto`), voltage thresholds (230 V nominal, 216–253 V normal) |
 | `collector/plug.py` | Load credentials, connect (tries KLAP v2/v1, AES), `read_values()` |
+| `collector/alerts.py` | Voltage-range email alerts; off unless `SMTP_*` is set. `--test-alert` |
 | `collector/probe.py` | One-shot diagnostic; `--host a,b,c --port 80` to test several plugs |
 | `collector/collector.py` | Sampling loop; `--once`, `--interval`, `--publish`, `--publish-now` |
 | `collector/publish.py` | Single-commit force-push of readings.json to `data` |
@@ -133,5 +134,8 @@ Track these as tasks; confirm each with the owner as you go.
 ## Ideas the owner mentioned for later
 
 More functionality on the page, e.g. all six plugs (they are all P110s on the ESP32 Wi-Fi;
-`probe.py --host` can already reach several), alerts on low/high voltage, longer history.
+`probe.py --host` can already reach several), longer history.
+
+Low/high voltage email alerts are **done** (2026-12-08) — see `collector/alerts.py`.
+The collector reads SMTP settings once at startup, so restart the task after editing them.
 Ask before starting any of these.

@@ -44,6 +44,22 @@ On Windows, use `collector\.venv\Scripts\python.exe` instead of `collector/.venv
 If the probe can't log in, enable **Tapo app → Me → Third-Party Services →
 Third-Party Compatibility**.
 
+## Voltage alerts (optional)
+
+The collector can email you when voltage leaves the normal band. Add the `SMTP_*` and
+`ALERT_TO` lines from `collector/credentials.env.example` to your credentials file, then
+restart the collector (settings are read once at startup).
+
+Check it works without waiting for a real excursion:
+
+```bash
+collector/.venv/bin/python collector/collector.py --test-alert
+```
+
+You get one email when the voltage has been outside 216-253 V for two readings in a row,
+and one when it returns to normal. Requiring two consecutive readings keeps a single
+glitched sample from mailing you. With no `SMTP_*` lines, alerting stays off.
+
 ## GitHub Pages
 
 Settings → Pages → Deploy from a branch → `main` / `/docs`. The page finds its data at
