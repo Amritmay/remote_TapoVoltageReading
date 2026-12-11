@@ -91,12 +91,14 @@ Track these as tasks; confirm each with the owner as you go.
 8. **Run 24/7**: the long-running command is
    `<venv python> collector/collector.py --publish` (samples every 300 s on the clock,
    keeps 30 days, logs one line per sample, survives network errors and retries).
-   - Windows: Task Scheduler task, trigger "At startup" (or "At log on"), action = the venv
-     `python.exe` with `collector\collector.py --publish`, "Start in" = repo root,
-     "Restart on failure", no time limit. It must run as the owner's user account so it
-     finds `~/.config/tapo-voltage/` and the owner's git credentials. Redirect output to a
-     log, e.g. wrap in `cmd /c "... >> collector\collector.log 2>&1"`.
-     Also set Power Options so the PC never sleeps.
+   - Windows (**done on this PC**): Task Scheduler task `TapoVoltageCollector`, triggers
+     **At startup** *and* at log on, **"Run whether user is logged on or not"** (LogonType
+     Password) as the owner's account, RunLevel Limited, restart 999x at 1-minute intervals, no
+     time limit, "Start in" = repo root, action
+     `cmd /c "<venv python> collector\collector.py --publish >> collector\collector.log 2>&1"`.
+     It must run as the owner's account so it finds `~/.config/tapo-voltage/` and the git
+     credentials. Registering it needs an **elevated** PowerShell (see gotchas).
+     Power Options are already set so the PC never sleeps.
    - Linux: a systemd service (`User=<owner>`, `WorkingDirectory=<repo>`,
      `Restart=always`, `After=network-online.target`).
 9. **Verify end to end**: after ≥ 2 cycles the public page shows "Live", a fresh
@@ -116,6 +118,25 @@ Track these as tasks; confirm each with the owner as you go.
 - Preview locally with `python scripts/serve.py 8000` (sends no-cache headers);
   `python scripts/make_sample_data.py` creates demo data if there is no real data yet
   (the collector replaces sample data on its first real reading).
+- **"At log on" alone is not enough.** The task was first set up at-logon (LogonType
+  Interactive) to avoid storing a Windows password. On 2026-12-09 the PC rebooted at 06:32
+  for a Windows Update and nobody signed in until 2026-12-11 14:46 — the trigger never
+  fired and **56 hours / 676 samples were lost**. It now runs at startup with stored
+  credentials. Do not revert this to save a password prompt.
+- **`Access is denied.` when registering the task means no elevation**, not a wrong
+  password. Storing task credentials requires an elevated PowerShell. When scripting it,
+  hard-code the owner's account rather than `$env:USERNAME`, or elevating with a
+  different admin account registers the task to run as the wrong user.
+- **The collector now runs in Session 0.** An unelevated `Get-CimInstance Win32_Process`
+  shows a *blank* `CommandLine` for it, so filtering on `*collector.py*` matches nothing
+  and it looks dead when it is fine. Trust `collector/collector.log`, not a process list.
+  To restart it: find the PID from an **elevated** shell, `taskkill /PID <pid> /T /F`, then
+  `Start-ScheduledTask -TaskName TapoVoltageCollector`. Plain `Stop-ScheduledTask` has
+  orphaned the python child before, leaving the OLD code running (the giveaway is a sample
+  line with no "Connected to plug" above it). Confirm a restart with a fresh
+  "Connected to plug" *and* a "Published to GitHub" line.
+- Git Credential Manager **does** reach its GitHub token under the task's batch logon
+  (verified 2026-12-11), so no SSH deploy key is needed.
 
 ## File map
 
